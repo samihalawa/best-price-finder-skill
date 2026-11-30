@@ -1,4 +1,4 @@
 interface:
   display_name: "Best Price Finder"
   short_description: "Find the lowest verified total price"
-  default_prompt: "Use $best-price-finder-skill to find the cheapest eligible deal. Verify the exact offer, full quantity, destination, delivery, discounts, and total cost at the strongest available source."
+  default_prompt: "Use $best-price-finder-skill to find the cheapest eligible deal. Verify the exact offer, full quantity, destination, delivery, discounts, and total cost. When I ask you to call a seller, verify the number, make the call, and check the actual reply."

@@ -1,6 +1,6 @@
 ---
 name: best-price-finder-skill
-description: Find the lowest verified price or best deal for products, services, travel, meals, subscriptions or bulk purchases. Use for price comparisons, precios, ofertas, cheapest options, discount and coupon checks, Black Friday, current stock, shipped totals, or reconciling seller quotes. Rank exact, eligible options by what the buyer will actually pay.
+description: Find the lowest verified price or best deal for products, services, travel, meals, subscriptions or bulk purchases. Use for price comparisons, precios, ofertas, cheapest options, discount and coupon checks, Black Friday, current stock, shipped totals, seller quotes, or authorized calls to check price, availability or exact specifications. Rank eligible options by what the buyer will actually pay.
 ---
 
 # Best Price Finder
@@ -27,6 +27,43 @@ Find the lowest verified cost that meets the user's requirements. For requests t
 4. Verify promotions at the seller and cart where possible. Record the normal-price reference and its evidence, eligibility, code, expiry, minimum spend, participating items, and stacking. Check whether comparable non-sale offers are cheaper. If a credible baseline is absent, give the verified payable price without validating the advertised savings. Keep cash back, gifts, credits and conditional discounts visible but outside the immediate payable total unless already applied.
 5. For closed-price replies, read the full provider response, exact scope and exclusions, dates, currency, VAT treatment and validity. Separate firm quotes, estimates or ranges, requests for information, declines, and irrelevant replies. Normalize scope and regions before ranking. Use the existing supplier quote workflow for authorized outreach, and verify native sends and compare actual replies before claiming coverage.
 6. For subscriptions or negotiated account offers, check the authorized account or provider quote, contract term, renewal, billing cadence, fees, minimum seats, and equivalent service. Compare total over the same period and show one-time and recurring costs. A public entry price or payment method listed in code does not establish the offer visible to that account or channel.
+
+### Call sellers when the buyer asks
+
+1. Follow the scope of the authorization. For “call if the site doesn't say,” check the official offer first and call about the missing facts. For “call them all,” enumerate the authorized sellers, deduplicate destinations, match the exact branches and phone numbers to official listings, and check local opening hours. Use prior calls and transcripts to recover proven setup and outstanding questions. If asked to make the calls yourself, use your own supported provider tools or API. Another agent's session can show how the workflow worked.
+2. Verify the funded Telnyx account, active TeXML connection, authorized outbound caller ID and destination permissions. Reuse an existing authenticated connector when available. Otherwise, use the Telnyx API with `TELNYX_API_KEY` from the existing authorized environment or credential store. Resolve `TELNYX_TEXML_APP_ID`, `TELNYX_ASSISTANT_ID`, and `TELNYX_FROM_NUMBER` from verified account records. Use a task-specific Telnyx Voice AI assistant and read back its effective configuration before dialing. Keep live account identifiers and secret values out of the skill and tool output. Match active and recent calls to the exact destination and enquiry before placing or retrying a call.
+3. Configure the assistant's `greeting` with a brief identification and the first product question in the seller's language. For outbound enquiries, a short spoken opening when the line connects avoids long silence while each side waits for the other. In the instructions, make clear that the greeting already contains the first question. Ask one question at a time, wait through a transfer or stock check, and handle voicemail according to the agreed scope. Use supported answering-machine detection when available, and leave a message only if authorized. Use a natural local-language voice, allow a polite hangup, and follow any recording or disclosure requirements that apply. Limit the enquiry to verified facts and requested questions. Do not invent personal details, make commitments, reserve stock or place orders.
+4. Ask the decisive question first, then confirm the exact item or specification, quantity, store stock or ability to order, the complete price with tax and required extras, promotion eligibility and expiry, and pickup or delivery timing as applicable. A visually similar variant, coating or tint may serve a different purpose. For example, with prescription lenses ask whether a colored lens has a specified transmission curve or cutoff wavelength, and ask about UV protection and polarization separately for sunglasses. If the seller needs a prescription, measurement or visit for a quote, record that dependency. Do not convert a general “yes” into exact compatibility, a firm quote, or on-hand stock.
+5. Launch through the verified connector operation for a TeXML AI call, or use the inline API route below. Use named destinations only, normally one active enquiry at a time. On a timeout or ambiguous result, reconcile active calls, call events and recent conversations before resending. If a call ends without the answer, check for no answer, voicemail, IVR, an early disconnect or a delayed greeting. Retry when there is a materially better time or a fix to the call setup and the buyer's scope permits it. Stop after a refusal or a request not to call again.
+
+Inspect the active calls and reconcile any matching enquiry before running the separate dial command.
+
+```bash
+: "${TELNYX_API_KEY:?}" "${TELNYX_TEXML_APP_ID:?}"
+telnyx_api='https://api.telnyx.com/v2'
+curl --silent --show-error --fail-with-body --max-time 15 \
+  -H "Authorization: Bearer $TELNYX_API_KEY" \
+  "$telnyx_api/connections/$TELNYX_TEXML_APP_ID/active_calls"
+```
+
+When the preflight is complete, run the following command once for the verified destination.
+
+```bash
+: "${TELNYX_API_KEY:?}" "${TELNYX_TEXML_APP_ID:?}" "${TELNYX_ASSISTANT_ID:?}"
+: "${TELNYX_FROM_NUMBER:?}" "${TELNYX_TO_NUMBER:?}"
+telnyx_api='https://api.telnyx.com/v2'
+jq -n --arg from "$TELNYX_FROM_NUMBER" --arg to "$TELNYX_TO_NUMBER" \
+  --arg assistant "$TELNYX_ASSISTANT_ID" \
+  '{From:$from,To:$to,AIAssistantId:$assistant,Timeout:32,TimeLimit:150}' |
+  curl --silent --show-error --fail-with-body --max-time 15 \
+    -H "Authorization: Bearer $TELNYX_API_KEY" \
+    -H 'Content-Type: application/json' --data-binary @- \
+    "$telnyx_api/texml/ai_calls/$TELNYX_TEXML_APP_ID"
+```
+
+6. Wait for the call to end and verify it directly with Telnyx. Use `GET /v2/call_events` or the supported call-status operation for ring, answer and hangup events. Use `GET /v2/ai/conversations` to match the destination, timestamp, assistant and call identifier, then `GET /v2/ai/conversations/{conversation_id}/messages` for the transcript. Read the exchange in spoken order. A queued response only proves dispatch, an answered event can be a machine, and the assistant's words do not establish an answer from the seller. When a transcript ends mid-question, contains ambiguous speech or conflicts with events, check the available primary evidence and report only what is clear. Summarize each branch, the result, the price certainty, and any missing detail. Retain the native conversation or call reference for verification.
+
+See the [Telnyx outbound AI call reference](https://github.com/team-telnyx/knowledge-base/blob/main/wiki/dev-docs/telnyx-ai-assistants--part-1.md#outbound-calls-via-api) and [Telnyx HTTP API specification](https://github.com/team-telnyx/openapi) for the current request fields and endpoint shapes.
 
 ## 4. Calculate and classify the evidence
 
